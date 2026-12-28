@@ -77,7 +77,7 @@ main{padding:20px 0 90px}
 .fl{width:100%;max-width:420px;min-height:46px;padding:8px 18px;border:1px solid #ffffff44;border-radius:23px;background:#0000004d}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th{text-align:left;font-size:16px;color:var(--mut);font-weight:500}th,td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}.rt{text-align:right}@media(max-width:600px){td,th{font-size:16px}section{padding:20px 18px}}
 </style>
-<main><div class="w" id="v"></div><div class="w" id="lc" hidden><section style="margin-top:18px"><div class="hd"><h2>Cópia de segurança</h2><div class="bt"><button type="button" id="bx" class="p">Baixar cópia</button><button type="button" id="rx">Restaurar cópia</button></div></div><p class="mut" id="lcp">Neste site, os dados ficam salvos só neste navegador e neste aparelho. Baixe uma cópia de vez em quando.</p><input type="file" id="fx" accept=".json,application/json" hidden aria-label="Arquivo da cópia"></section></div></main>
+<main><div class="w" id="v"></div><div class="w" id="lc" hidden><section style="margin-top:18px"><div class="hd"><h2>Cópia de segurança</h2><div class="bt"><button type="button" id="bx" class="p">Baixar cópia</button><button type="button" id="lk" hidden>Copiar link privado</button><button type="button" id="rx">Restaurar cópia</button></div></div><p class="mut" id="lcp">Neste site, os dados ficam salvos só neste navegador e neste aparelho. Baixe uma cópia de vez em quando.</p><input type="file" id="fx" accept=".json,application/json" hidden aria-label="Arquivo da cópia"></section></div></main>
 <style>
 dialog{border-radius:28px;padding:0;width:min(660px,calc(100vw - 20px));max-height:92vh;color:#fff;--gl:#1d191acc}dialog::backdrop{background:#0009}
 form{padding:26px;display:grid;grid-template-columns:1fr 1fr;gap:16px}form h2,form .f,form .er{grid-column:1/-1}@media(max-width:520px){form{grid-template-columns:minmax(0,1fr);padding:20px}}
@@ -305,33 +305,40 @@ function bancoLocal(){
  addEventListener("storage",e=>{if(e.key?.startsWith(K))av(e.key.slice(K.length))});
  return {tudo:()=>Object.fromEntries(COL.map(c=>[c,le(c)])),repor:o=>COL.forEach(c=>{if(o[c]&&typeof o[c]==="object")gr(c,o[c])}),
   collection:c=>({onSnapshot(f){(ou[c]??=[]).push(f);av(c)},doc:id=>({async set(d){gr(c,{...le(c),[id]:d})},async update(d){const o=le(c);if(!o[id])throw 0;gr(c,{...o,[id]:{...o[id],...d}})},async delete(){const o=le(c);delete o[id];gr(c,o)}})})}}
-// Banco online. Preenchido, o site usa os mesmos dados em todos os aparelhos; vazio, usa só o navegador.
-// A chave pública pode ficar aqui; os dados só abrem com a chave do link privado, que nunca vai para o código.
-const ONLINE={url:"",publica:""};
+// Banco online no GitHub: um repositório privado com um arquivo só, dados.json. Cada alteração vira um registro no histórico.
+// O código é público e não leva chave. Os dados só abrem com a chave do link privado, guardada em cada aparelho.
+const BANCO="https://api.github.com/repos/AgStrategic26/dashboard-dados/contents/dados.json";
 const CH="agencia-strategic-chave";
 const achaChave=()=>{const m=/^#chave-([\w-]{32,})$/.exec(location.hash);if(m){try{localStorage.setItem(CH,m[1])}catch(e){}history.replaceState(null,"",location.pathname);return m[1]}try{return localStorage.getItem(CH)||""}catch(e){return ""}};
 function bancoOnline(chave){
- let D=null,ver=-1,fila=Promise.resolve(),lendo=false,falhas=0;const ou={},copia=c=>({docs:Object.entries(D[c]||{}).map(([id,d])=>({id,data:()=>d}))}),av=c=>{if(D)(ou[c]||[]).forEach(f=>f(copia(c)))};
- const rpc=async(f,b)=>{const r=await fetch(ONLINE.url+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:ONLINE.publica,"Content-Type":"application/json"},body:JSON.stringify({chave,...b})});if(!r.ok){const j=await r.json().catch(()=>({}));throw Object.assign(new Error(j.message||r.status),{negado:j.code==="42501"})}return r.json()};
- const monta=l=>{const n=Object.fromEntries(COL.map(c=>[c,{}]));l.forEach(([c,i,d])=>{if(n[c])n[c][i]=d});return n};
- async function puxa(){if(lendo)return;lendo=true;try{const j=await rpc("strategic_ler",{desde:ver});falhas=0;if(/online/.test($("#ban").textContent))aviso("");if(j.docs){ver=j.versao;const a=D;D=monta(j.docs);COL.forEach(c=>{if(!a||JSON.stringify(a[c])!==JSON.stringify(D[c]))av(c)})}st("Online, atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}
-  catch(e){if(e.negado){try{localStorage.removeItem(CH)}catch(x){}pedeChave("Este link privado não vale mais.")}else if(++falhas>1){aviso("Sem conexão com o banco online. O dashboard volta a atualizar sozinho.");st("Sem conexão")}}finally{lendo=false}}
- const grava=(modo,c,i,d)=>{const p=fila.then(()=>rpc("strategic_gravar",{modo,c,i,d:d??{}})).then(()=>{const o=D[c];if(modo==="delete")delete o[i];else if(modo==="update")o[i]={...o[i],...d};else o[i]=d;av(c);ver=-1});fila=p.catch(()=>{});return p};
- setInterval(()=>{if(!document.hidden)fila.then(puxa)},5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)puxa()});addEventListener("online",puxa);
+ let D=null,sha="",tag="",fila=Promise.resolve(),lendo=false,falhas=0;const ou={},copia=c=>({docs:Object.entries(D[c]||{}).map(([id,d])=>({id,data:()=>d}))}),av=c=>{if(D)(ou[c]||[]).forEach(f=>f(copia(c)))};
+ const H={Authorization:"Bearer "+chave,Accept:"application/vnd.github+json"},de=b=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),x=>x.charCodeAt(0)))),para=o=>{const u=new TextEncoder().encode(JSON.stringify(o,null,1));let t="";for(let k=0;k<u.length;k+=8192)t+=String.fromCharCode(...u.subarray(k,k+8192));return btoa(t)};
+ const erro=r=>Object.assign(new Error("banco "+r.status),{status:r.status,negado:r.status===401||r.status===404});
+ async function baixa(cond){const r=await fetch(BANCO,{cache:"no-store",headers:cond&&tag?{...H,"If-None-Match":tag}:H});if(r.status===304)return null;if(!r.ok)throw erro(r);tag=r.headers.get("etag")||"";const j=await r.json();return {sha:j.sha,d:de(j.content)}}
+ const troca=(n,s)=>{const a=D;D=Object.fromEntries(COL.map(c=>[c,n[c]||{}]));sha=s;COL.forEach(c=>{if(!a||JSON.stringify(a[c])!==JSON.stringify(D[c]))av(c)});st("Online, atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))};
+ async function puxa(){if(lendo)return;lendo=true;try{const x=await baixa(true);falhas=0;if(/online/.test($("#ban").textContent))aviso("");if(x)troca(x.d,x.sha);else st("Online, atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}
+  catch(e){if(e.negado&&!D){try{localStorage.removeItem(CH)}catch(x){}pedeChave("Este link privado não vale mais.")}else if(++falhas>1||!D){aviso("Sem conexão com o banco online. O dashboard volta a atualizar sozinho.");st("Sem conexão")}}finally{lendo=false}}
+ // aplica a mudança sobre a versão mais nova; se outro aparelho gravou no meio, baixa de novo e repete
+ const muda=(f,msg)=>{const p=fila.then(async()=>{for(let n=0;;n++){const b=n||!D?await baixa(false):{d:D,sha},o=structuredClone(b.d);if(f(o)===false){if(b.d!==D)troca(b.d,b.sha);return}
+   const r=await fetch(BANCO,{method:"PUT",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({message:msg,content:para(o),sha:b.sha})});
+   if(r.ok){tag="";return troca(o,(await r.json()).content.sha)}if((r.status===409||r.status===422)&&n<5){await new Promise(z=>setTimeout(z,300+n*500));continue}throw erro(r)}});fila=p.catch(()=>{});return p};
+ const doc=(c,i)=>({set:d=>muda(o=>{(o[c]??={})[i]=d},"Salva em "+c),update:d=>muda(o=>{if(!o[c]?.[i])throw 0;Object.assign(o[c][i],d)},"Atualiza em "+c),delete:()=>muda(o=>{if(!o[c]?.[i])return false;delete o[c][i]},"Remove de "+c)});
+ setInterval(()=>{if(!document.hidden)fila.then(puxa)},10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)fila.then(puxa)});addEventListener("online",()=>fila.then(puxa));
  // o que já foi digitado neste navegador sobe uma vez, sem trocar nada que já esteja online
- (async()=>{await puxa();if(!D)return;const l=bancoLocal().tudo(),t=Object.entries(l).flatMap(([c,o])=>Object.entries(o).map(([i,d])=>[c,i,d]));if(!t.length)return;try{for(const x of t)await rpc("strategic_gravar",{modo:"novo",c:x[0],i:x[1],d:x[2]});COL.forEach(c=>localStorage.removeItem("agencia-strategic:"+c));ver=-1;puxa()}catch(e){}})();
- return {tudo:()=>D||{},repor:async o=>{for(const c of COL)for(const [i,d] of Object.entries(o[c]||{}))await grava("set",c,i,d)},collection:c=>({onSnapshot(f){(ou[c]??=[]).push(f);if(D)f(copia(c))},doc:i=>({set:d=>grava("set",c,i,d),update:d=>grava("update",c,i,d),delete:()=>grava("delete",c,i)})})}}
+ (async()=>{await puxa();if(!D)return;const l=bancoLocal().tudo();if(!Object.values(l).some(o=>Object.keys(o).length))return;try{await muda(o=>{COL.forEach(c=>{o[c]={...l[c],...o[c]}})},"Traz o que estava só no navegador");COL.forEach(c=>localStorage.removeItem("agencia-strategic:"+c))}catch(e){}})();
+ return {link:()=>location.origin+location.pathname+"#chave-"+chave,tudo:()=>D||{},repor:n=>muda(o=>{COL.forEach(c=>{o[c]={...o[c],...n[c]}})},"Restaura cópia"),collection:c=>({onSnapshot(f){(ou[c]??=[]).push(f);if(D)f(copia(c))},doc:i=>doc(c,i)})}}
 const st=t=>{$("#on").textContent=t;$("#on").hidden=!t};
 function pedeChave(m){pronto.clear();$("#ttl").textContent="Acesso só da agência";$("#tabs").innerHTML="";$("#lc").hidden=true;trava=true;
- $("#v").innerHTML=`<section><h2>Abra pelo link privado</h2><p class="mut" style="margin:6px 0 16px">${esc(m||"")} Basta uma vez em cada aparelho. Depois, o dashboard abre direto, sem login.</p><label style="max-width:560px">Ou cole o link aqui<input id="ck" type="text" autocomplete="off"></label><button type="button" class="p" id="cg" style="margin-top:14px">Abrir</button></section>`;
- $("#cg").onclick=()=>{const k=/chave-([\w-]{32,})/.exec($("#ck").value);if(!k)return aviso("Esse link não tem a chave de acesso.");location.hash="chave-"+k[1];location.reload()}}
+ $("#v").innerHTML=`<section><h2>Abra pelo link privado</h2><p class="mut" style="margin:6px 0 16px">${esc(m||"")} Basta uma vez em cada aparelho. Depois, o dashboard abre direto, sem login.</p><label style="max-width:560px">Ou cole aqui o link ou a chave<input id="ck" type="password" autocomplete="off"></label><button type="button" class="p" id="cg" style="margin-top:14px">Abrir</button></section>`;
+ $("#cg").onclick=()=>{const k=/(?:chave-|^\s*)([\w-]{32,})\s*$/.exec($("#ck").value);if(!k)return aviso("Esse texto não tem a chave de acesso.");location.hash="chave-"+k[1];location.reload()}}
 $("#bx").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"agencia-strategic",data:hoje(),dados:db.tudo()},null,1)],{type:"application/json"}));a.download="agencia-strategic-"+hoje()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("#lk").onclick=async()=>{try{await navigator.clipboard.writeText(db.link());aviso("Link privado copiado. Abra uma vez em cada aparelho.")}catch(e){aviso("Não foi possível copiar. Tente de novo.")}};
 $("#rx").onclick=()=>$("#fx").click();
 $("#fx").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=="agencia-strategic")throw 0;await db.repor(j.dados);aviso("Cópia restaurada.")}catch(x){aviso("Esse arquivo não é uma cópia deste dashboard.")}e.target.value=""};
 async function liga(){
  fetch("bairros.json").then(r=>r.json()).then(j=>{BG=j.sort((a,b)=>a[0].localeCompare(b[0]));render()}).catch(()=>{});
  try{db=await window.claude?.use("db")??null}catch(e){db=null}
- if(!window.claude){if(ONLINE.url){const k=achaChave();if(!k)return pedeChave();db=bancoOnline(k);$("#lcp").textContent="Os dados ficam no banco online da agência e atualizam sozinhos em todos os aparelhos. A cópia é uma garantia extra."}else db=bancoLocal();$("#lc").hidden=false}
+ if(!window.claude){{const k=achaChave();if(!k)return pedeChave();db=bancoOnline(k);$("#lcp").textContent="Os dados ficam no banco online da agência e atualizam sozinhos em todos os aparelhos. A cópia é uma garantia extra.";$("#lk").hidden=false}$("#lc").hidden=false}
  if(!db){COL.forEach(c=>pronto.add(c));aviso("Os dados não estão disponíveis nesta visualização. Abra o painel logado na sua conta Claude.");return render()}
  const tm=setTimeout(()=>aviso("Os dados estão demorando para carregar. O painel continua tentando."),10000);
  COL.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));pronto.add(c);if(pronto.size===COL.length){clearTimeout(tm);if(/demorando/.test($("#ban").textContent))aviso("")}render()},()=>{clearTimeout(tm);aviso("Não foi possível carregar parte dos dados. Recarregue a página.")}))}
