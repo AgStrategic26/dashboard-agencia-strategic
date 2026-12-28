@@ -264,6 +264,7 @@ function ligaRadar(){if(rdOn)return;rdOn=true;const s=document.createElement("sc
  // No site, o código e a foto do Radar vêm do repositório privado, com a chave do link. Nada disso fica no código público.
  let tag="";const H=()=>({Authorization:"Bearer "+achaChave(),Accept:"application/vnd.github.raw+json"}),pega=async(f,h)=>{const r=await fetch(BANCO.replace("dados.json",f),{cache:"no-store",headers:{...H(),...h}});if(r.status===304)return null;if(!r.ok)throw r.status;if(f==="radar.json")tag=r.headers.get("etag")||"";return f.endsWith(".js")?r.blob():r.json()};
  const foto=async()=>{const x=await pega("radar.json",tag?{"If-None-Match":tag}:{});if(!x)return false;window.radarFoto={...x,leads:await pega("radar-leads.json")};return true};
+ window.radarBusca=()=>foto().then(n=>{if(n)document.dispatchEvent(new CustomEvent("radarfoto"));return n});
  Promise.all([pega("radar.js"),foto()]).then(([c])=>{s.src=URL.createObjectURL(new Blob([c],{type:"text/javascript"}));document.head.append(s);setInterval(()=>{if(!document.hidden)foto().then(n=>n&&document.dispatchEvent(new CustomEvent("radarfoto"))).catch(()=>{})},300000)}).catch(er)}
 let rdR=null;document.addEventListener("radar",e=>{rdR=e.detail;const x=$("#rdc");if(x)x.innerHTML=radarI()});
 const FR=[["pausar","Pausar","bad"],["ajustar","Ajustar",""],["escalar","Escalar","ok"],["semsaldo","Contas sem saldo",""]];
