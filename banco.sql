@@ -4,7 +4,7 @@ create schema if not exists strategic_privado;
 revoke all on schema strategic_privado from public, anon, authenticated;
 create table if not exists strategic_privado.acesso (hash text primary key, criado timestamptz not null default now());
 create table if not exists strategic_privado.docs (
-  col text not null check (col in ('clientes','vendas','numeros','recebimentos','metas','tarefas','lancamentos','prospeccao','conversas','sincronia')),
+  col text not null check (col in ('clientes','vendas','numeros','recebimentos','metas','tarefas','lancamentos','prospeccao','conversas','sincronia','leituras')),
   id text not null check (length(id) between 1 and 120),
   data jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) < 60000),
   atualizado timestamptz not null default now(),
