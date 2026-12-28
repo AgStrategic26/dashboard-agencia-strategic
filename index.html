@@ -381,7 +381,7 @@ $("#fx").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text(
 async function liga(){
  fetch("bairros.json").then(r=>r.json()).then(j=>{BG=j.sort((a,b)=>a[0].localeCompare(b[0]));render()}).catch(()=>{});
  try{db=await window.claude?.use("db")??null}catch(e){db=null}
- if(!window.claude&&/github\.io$/.test(location.hostname)){let v="";const nova=async()=>{try{const t=(await fetch(location.pathname,{method:"HEAD",cache:"no-store"})).headers.get("etag");if(v&&t&&t!==v&&!F)return location.reload();v=v||t}catch(e){}};nova();setInterval(()=>{if(!document.hidden)nova()},12e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)nova()})}
+ if(!window.claude&&/github\.io$/.test(location.hostname)){const minha=Date.parse(document.lastModified);const nova=async()=>{try{const t=Date.parse((await fetch(location.pathname,{method:"HEAD",cache:"no-store"})).headers.get("last-modified"));if(t>minha+2000&&!F&&sessionStorage.getItem("ag-v")!==String(t)){sessionStorage.setItem("ag-v",t);location.reload()}}catch(e){}};nova();setInterval(()=>{if(!document.hidden)nova()},12e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)nova()})}
  if(!window.claude){{const k=achaChave();if(!k)return pedeChave();db=bancoOnline(k);$("#lcp").textContent="Os dados ficam no banco online da agência e atualizam sozinhos em todos os aparelhos. A cópia é uma garantia extra.";$("#lk").hidden=false}$("#lc").hidden=false}
  if(!db){COL.forEach(c=>pronto.add(c));aviso("Os dados não estão disponíveis nesta visualização. Abra o painel logado na sua conta Claude.");return render()}
  const tm=setTimeout(()=>aviso("Os dados estão demorando para carregar. O painel continua tentando."),10000);
