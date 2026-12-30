@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
 <meta name="claude:search" content="Dashboard de gestão da Agência Strategic, preenchido à mão: clientes, contratos, vendas, metas, prazos, tarefas, prospecção de clientes, recebimentos, campanhas, resumo das conversas de WhatsApp e pipeline de lançamentos imobiliários. Tem gráfico do ano, ranking de vendas, mapa dos bairros do Rio, relatório do período e lista do que resolver. Visual escuro com widgets de vidro sobre as montanhas do Rio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://api.github.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://jfpydexfufzwjdwfttph.supabase.co" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#fff;--mut:#cfc9c5;--line:#ffffff26;--soft:#ffffff1c;--or:#ff7a2b;--ort:#ffa873;--bad:#ffa39d;--ok:#8be3b0;--gl:#16141499}
@@ -414,7 +414,7 @@ function render(){
  $("#ttl").textContent=car?"Carregando…":!S.clientes.length?"Dashboard pronto para receber seus clientes":A.length?pl(A.length,"ponto para resolver","pontos para resolver"):"Tudo em dia";
  const h=car?'<section class="mut">Buscando seus dados.</section>':V[t](A),ro=$(".pi")?.scrollLeft;$("#v").innerHTML=(fin&&!car?`<section style="margin-bottom:18px"><div class="bt" role="group" aria-label="Financeiro">${FIN.map(x=>B("ir",x[0],x[1],x[0]===t?"p":"")).join("")}</div></section>`:"")+(/^\s*<(section|div class="(g|bn)")/.test(h)?h:`<section>${h}</section>`);if(ro&&$(".pi"))$(".pi").scrollLeft=ro;{const n=$(".dd"),c=n?.querySelector("[aria-current]");if(c)n.scrollLeft=c.offsetLeft-n.offsetLeft-(n.clientWidth-c.offsetWidth)/2}
  if(foco!==null&&$("#bs")){$("#bs").focus();$("#bs").setSelectionRange(foco,foco)}}
-const aviso=t=>{$("#ban").hidden=!t;$("#ban span").textContent=t||""};
+const aviso=t=>{$("#ban button")?.remove();$("#ban").hidden=!t;$("#ban span").textContent=t||""};
 $("#v").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.getAttribute("role")==="button"){e.preventDefault();e.target.click()}});
 $("#v").addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const [a,c]=b.dataset.a.split(":"),id=b.dataset.id;aviso("");
  if(a==="nv"){const k=id&&cli(id),l=id&&lan(id),b=id&&BG.some(x=>x[0]===id);abrir(c,null,k?{...padrao(c),clienteId:id}:l?{...padrao(c),lancId:id,clienteId:lcl(l).length===1?lcl(l)[0]:""}:b?{...padrao(c),bairro:id}:PLI.includes(id)?{...padrao(c),etapa:"Em conversa",grupo:id}:ETP.includes(id)||PTP.includes(id)?{...padrao(c),etapa:id}:null)}else if(a==="fi"){fic=id;filt="";if(aba()==="clientes")render();else location.hash="clientes";scrollTo(0,0)}else if(a==="fl"){filt=filt===id?"":id;render()}else if(a==="ed")abrir(c,id);else if(a==="cd"){calD=calD===id?"":id;render()}else if(a==="cm"){cal=id;calD="";render()}else if(/^cn/.test(a)){cal=a==="cn0"?hoje().slice(0,7):addM(cal+"-01",a==="cn-"?-1:1).slice(0,7);calD="";render()}else if(a==="lista")abrir("lista",null,{txt:""});else if(a==="ir"){filt="";location.hash=id}else if(a==="rk"){rank=id;render()}else if(a==="tu"){tudo=!tudo;render()}else if(a==="sr"){serie=id;render()}else if(a==="oc"){ordC=id;try{localStorage.setItem("ag-ordem2",id)}catch(e){}render()}else if(a==="zm"){zoom=id;render()}else if(a==="bs"){bsel=bsel===id?"":id;render()}else if(a==="ms"){mes=id;modo="mes";render()}
@@ -445,29 +445,37 @@ function bancoLocal(){
  addEventListener("storage",e=>{if(e.key?.startsWith(K))av(e.key.slice(K.length))});
  return {tudo:()=>Object.fromEntries(COL.map(c=>[c,le(c)])),repor:o=>COL.forEach(c=>{if(o[c]&&typeof o[c]==="object")gr(c,o[c])}),
   collection:c=>({onSnapshot(f){(ou[c]??=[]).push(f);av(c)},doc:id=>({async set(d){gr(c,{...le(c),[id]:d})},async update(d){const o=le(c);if(!o[id])throw 0;gr(c,{...o,[id]:{...o[id],...d}})},async delete(){const o=le(c);delete o[id];gr(c,o)}})})}}
-// Banco online no GitHub: um repositório privado com um arquivo só, dados.json. Cada alteração vira um registro no histórico.
+// Banco único da agência: o site e a versão do Claude leem e gravam no mesmo lugar. O que muda em um aparece no outro.
 // O código é público e não leva chave. Os dados só abrem com a chave do link privado, guardada em cada aparelho.
-const BANCO="https://api.github.com/repos/AgStrategic26/dashboard-dados/contents/dados.json";
-const CH="agencia-strategic-chave",CP="agencia-strategic-copia";
+const BANCO="https://api.github.com/repos/AgStrategic26/dashboard-dados/contents/dados.json"; // só o Radar
+const NUVEM="https://jfpydexfufzwjdwfttph.supabase.co/rest/v1/rpc/painel?apikey=",NK="sb_publishable_WFX_ycYWWTVXJw0jeaM8Xw_XbKRZhlv";
+const CH="agencia-strategic-chave",CP="agencia-strategic-banco";
 const achaChave=()=>{const m=/^#chave-([\w-]{32,})$/.exec(location.hash);if(m){try{localStorage.setItem(CH,m[1])}catch(e){}history.replaceState(null,"",location.pathname);return m[1]}try{return localStorage.getItem(CH)||""}catch(e){return ""}};
-function bancoOnline(chave){
- let D=null,sha="",tag="",fila=Promise.resolve(),lendo=false,falhas=0;const ou={},copia=c=>({docs:Object.entries(D[c]||{}).map(([id,d])=>({id,data:()=>d}))}),av=c=>{if(D)(ou[c]||[]).forEach(f=>f(copia(c)))};
- const H={Authorization:"Bearer "+chave,Accept:"application/vnd.github+json"},de=b=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),x=>x.charCodeAt(0)))),para=o=>{const u=new TextEncoder().encode(JSON.stringify(o,null,1));let t="";for(let k=0;k<u.length;k+=8192)t+=String.fromCharCode(...u.subarray(k,k+8192));return btoa(t)};
- const erro=r=>Object.assign(new Error("banco "+r.status),{status:r.status,negado:r.status===401||r.status===404});
- async function baixa(cond){const r=await fetch(BANCO,{cache:"no-store",signal:AbortSignal.timeout(12000),headers:cond&&tag?{...H,"If-None-Match":tag}:H});if(r.status===304)return null;if(!r.ok)throw erro(r);tag=r.headers.get("etag")||"";const j=await r.json();return {sha:j.sha,d:de(j.content)}}
- const troca=(n,s)=>{const a=D;D=Object.fromEntries(COL.map(c=>[c,n[c]||{}]));sha=s;try{localStorage.setItem(CP,JSON.stringify(D))}catch(e){}COL.forEach(c=>{if(!a||JSON.stringify(a[c])!==JSON.stringify(D[c]))av(c)});st("Online, atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))};
- async function puxa(){if(lendo)return;lendo=true;try{const x=await baixa(true);falhas=0;if(/online/.test($("#ban").textContent))aviso("");if(x)troca(x.d,x.sha);else st("Online, atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}
-  catch(e){if(e.negado&&!sha){try{localStorage.removeItem(CH);localStorage.removeItem(CP)}catch(x){}pedeChave("Este link privado não vale mais.")}else if(++falhas>1||!D){aviso("Sem conexão com o banco online. O dashboard volta a atualizar sozinho.");st("Sem conexão")}}finally{lendo=false}}
- // aplica a mudança sobre a versão mais nova; se outro aparelho gravou no meio, baixa de novo e repete
- const muda=(f,msg)=>{const p=fila.then(async()=>{for(let n=0;;n++){const b=n||!sha?await baixa(false):{d:D,sha},o=structuredClone(b.d);if(f(o)===false){if(b.d!==D)troca(b.d,b.sha);return}
-   const r=await fetch(BANCO,{method:"PUT",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({message:msg,content:para(o),sha:b.sha})});
-   if(r.ok){tag="";return troca(o,(await r.json()).content.sha)}if((r.status===409||r.status===422)&&n<5){await new Promise(z=>setTimeout(z,300+n*500));continue}throw erro(r)}});fila=p.catch(()=>{});return p};
- try{const j=JSON.parse(localStorage.getItem(CP));if(j?.clientes){D=Object.fromEntries(COL.map(c=>[c,j[c]||{}]));st("Atualizando os dados…")}}catch(e){}
- const doc=(c,i)=>({set:d=>muda(o=>{(o[c]??={})[i]=d},"Salva em "+c),update:d=>muda(o=>{if(!o[c]?.[i])throw 0;Object.assign(o[c][i],d)},"Atualiza em "+c),delete:()=>muda(o=>{if(!o[c]?.[i])return false;delete o[c][i]},"Remove de "+c)});
- setInterval(()=>{if(!document.hidden)fila.then(puxa)},10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)fila.then(puxa)});addEventListener("online",()=>fila.then(puxa));
- // o que já foi digitado neste navegador sobe uma vez, sem trocar nada que já esteja online
- (async()=>{await puxa();if(!D)return;const l=bancoLocal().tudo();if(!Object.values(l).some(o=>Object.keys(o).length))return;try{await muda(o=>{COL.forEach(c=>{o[c]={...l[c],...o[c]}})},"Traz o que estava só no navegador");COL.forEach(c=>localStorage.removeItem("agencia-strategic:"+c))}catch(e){}})();
- return {link:()=>location.origin+location.pathname+"#chave-"+chave,tudo:()=>D||{},repor:n=>muda(o=>{COL.forEach(c=>{o[c]={...o[c],...n[c]}})},"Restaura cópia"),collection:c=>({onSnapshot(f){(ou[c]??=[]).push(f);if(D)f(copia(c))},doc:i=>doc(c,i)})}}
+// caminho do site: funções do banco que só respondem com a chave certa
+function viaSite(chave){let h;const hx=async()=>h??=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("banco-unico:"+chave)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+ const rpc=async o=>{const r=await fetch(NUVEM+NK,{method:"POST",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{"Content-Type":"text/plain"},body:JSON.stringify({k:await hx(),...o})});if(!r.ok)throw new Error("banco "+r.status);const j=await r.json();if(j.negado)throw Object.assign(new Error("negado"),{negado:true});return j};
+ return {ler:d=>rpc({d}),gravar:(ops,d)=>rpc({ops,d}),cada:8000}}
+// caminho do Claude: o conector Supabase da conta do Eduardo
+function viaClaude(mcp){const sql=async q=>{const r=await mcp.callTool("Supabase","execute_sql",{project_id:"jfpydexfufzwjdwfttph",query:q});return lêSql(r)};
+ const ler=async d=>{const docs=[];let ordem=d;for(;;){const p=await sql(`select ag.ler_parte(${+ordem||0},${+d||0}) as r`);docs.push(...p.docs);ordem=p.ordem;if(!p.mais)return {ordem,docs}}};
+ return {ler,gravar:(ops,d)=>sql(`select ag.gravar('${JSON.stringify(ops).replace(/'/g,"''")}'::jsonb,'claude',${+d||0}) as r`),cada:20000}}
+const lêSql=r=>{const bus=t=>{let x=t;for(let n=0;n<3&&typeof x==="string";n++){try{x=JSON.parse(x);continue}catch(e){}const a=x.indexOf('[{"r":'),b=x.lastIndexOf("}]");if(a<0||b<a)return null;x=x.slice(a,b+2)}if(x&&typeof x.result==="string")return bus(x.result);if(Array.isArray(x?.result))x=x.result;return Array.isArray(x)&&x[0]?.r?x[0].r:null};
+ for(const t of [r?.payload,...(r?.content||[]).map(c=>c.text)]){if(t==null)continue;const j=bus(typeof t==="string"?t:JSON.stringify(t));if(j?.docs)return j}throw new Error("resposta do banco")};
+function bancoUnico(via,chave){
+ let D=Object.fromEntries(COL.map(c=>[c,{}])),ordem=0,tem=false,fila=Promise.resolve(),lendo=false,falhas=0;const ou={},hm2=()=>new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ const copia=c=>({docs:Object.entries(D[c]).map(([id,d])=>({id,data:()=>d}))}),av=c=>(ou[c]||[]).forEach(f=>f(copia(c))),guarda=()=>{try{localStorage.setItem(CP,JSON.stringify({ordem,D}))}catch(e){}};
+ try{const j=JSON.parse(localStorage.getItem(CP));if(j?.ordem>0&&j.D?.clientes){COL.forEach(c=>{D[c]=j.D[c]||{}});ordem=j.ordem;tem=true;st("Atualizando os dados…")}}catch(e){}
+ const poe=(c,i,d)=>{if(d===null)delete D[c][i];else D[c][i]=d};
+ const aplica=j=>{const m=new Set(),novo=!tem;(j.docs||[]).forEach(([c,i,d])=>{if(D[c]&&JSON.stringify(D[c][i]??null)!==JSON.stringify(d)){poe(c,i,d);m.add(c)}});ordem=Math.max(ordem,j.ordem||0);tem=true;(novo?COL:[...m]).forEach(av);if(novo||m.size)guarda();falhas=0;if(/banco online/.test($("#ban").textContent))aviso("");st("Banco único, atualizado às "+hm2())};
+ async function puxa(){if(lendo)return;lendo=true;try{aplica(await via.ler(ordem))}catch(e){if(e.negado){try{localStorage.removeItem(CH);localStorage.removeItem(CP)}catch(x){}pedeChave("Este link privado não vale mais.")}else if(["approval_required","not_in_manifest","server_not_connected","needs_reauth","blocked_by_policy","consent_required"].includes(e.code)){libera()}else if(++falhas>1||!tem){aviso("Sem conexão com o banco online. O dashboard continua tentando sozinho.");st("Sem conexão")}}finally{lendo=false}}
+ let par=false;const libera=()=>{par=true;aviso("Libere o conector Supabase para o painel ler e gravar no banco online da agência. ");const b=document.createElement("button");b.type="button";b.textContent="Liberar agora";b.onclick=()=>{par=false;aviso("");puxa()};$("#ban .w").append(b);st("Aguardando liberação")};
+ // mostra a mudança na hora, grava no banco e desfaz se o banco recusar
+ const muda=ops=>{const an=ops.map(o=>[o.c,o.i,D[o.c]?.[o.i]??null]),cs=new Set(ops.map(o=>o.c));for(const o of ops){const a=D[o.c][o.i];if(o.t==="update"&&!a)return Promise.reject(new Error("não existe"));poe(o.c,o.i,o.t==="delete"?null:o.t==="update"?{...a,...o.d}:o.d)}cs.forEach(av);
+  const p=fila.then(async()=>{try{aplica(await via.gravar(ops,ordem));guarda()}catch(e){an.forEach(x=>poe(...x));cs.forEach(av);puxa();throw e}});fila=p.catch(()=>{});return p};
+ const doc=(c,i)=>({set:d=>muda([{t:"set",c,i,d}]),update:d=>muda([{t:"update",c,i,d}]),delete:()=>muda([{t:"delete",c,i}])}),vez=()=>{if(!document.hidden&&!par)fila.then(puxa)};
+ setInterval(vez,via.cada);document.addEventListener("visibilitychange",vez);addEventListener("online",vez);puxa();
+ return {link:()=>location.origin+location.pathname+"#chave-"+chave,tudo:()=>D,repor:n=>muda(COL.flatMap(c=>Object.entries(n[c]||{}).map(([i,d])=>({t:"set",c,i,d})))),collection:c=>({onSnapshot(f){(ou[c]??=[]).push(f);if(tem)f(copia(c))},doc:i=>doc(c,i)})}}
+try{localStorage.removeItem("agencia-strategic-copia")}catch(e){}
 const st=t=>{$("#on").textContent=t;$("#on").hidden=!t};
 function pedeChave(m){pronto.clear();$("#ttl").textContent="Acesso só da agência";$("#tabs").innerHTML="";$("#lc").hidden=true;trava=true;$("#v").hidden=false;$("#es").hidden=true;$("#rd").parentNode.hidden=true;$(".per").hidden=true;
  $("#v").innerHTML=`<section><h2>Abra pelo link privado</h2><p class="mut" style="margin:6px 0 16px">${esc(m||"")} Basta uma vez em cada aparelho. Depois, o dashboard abre direto, sem login.</p><form id="cf" style="display:block;padding:0"><label style="max-width:560px">Ou cole aqui o link ou a chave<input id="ck" type="password" autocomplete="off"></label><button type="submit" class="p" id="cg" style="margin-top:14px">Abrir</button></form></section>`;
@@ -478,9 +486,9 @@ $("#rx").onclick=()=>$("#fx").click();
 $("#fx").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=="agencia-strategic")throw 0;await db.repor(j.dados);aviso("Cópia restaurada.")}catch(x){aviso("Esse arquivo não é uma cópia deste dashboard.")}e.target.value=""};
 async function liga(){
  fetch("bairros.json").then(r=>r.json()).then(j=>{BG=j.sort((a,b)=>a[0].localeCompare(b[0]));render()}).catch(()=>{});
- try{db=await window.claude?.use("db")??null}catch(e){db=null}
+ try{const m=await window.claude?.use("mcp");db=m?bancoUnico(viaClaude(m)):null}catch(e){db=null}
  if(!window.claude&&/github\.io$/.test(location.hostname)){const minha=Date.parse(document.lastModified);const nova=async()=>{try{const t=Date.parse((await fetch(location.pathname,{method:"HEAD",cache:"no-store"})).headers.get("last-modified"));if(t>minha+2000&&!F&&sessionStorage.getItem("ag-v")!==String(t)){sessionStorage.setItem("ag-v",t);location.reload()}}catch(e){}};nova();setInterval(()=>{if(!document.hidden)nova()},12e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)nova()})}
- if(!window.claude){{const k=achaChave();if(!k)return pedeChave();db=bancoOnline(k);$("#lcp").textContent="Os dados ficam no banco online da agência e atualizam sozinhos em todos os aparelhos. A cópia é uma garantia extra.";$("#lk").hidden=false}$("#lc").hidden=false}
+ if(!window.claude){{const k=achaChave();if(!k)return pedeChave();db=bancoUnico(viaSite(k),k);$("#lcp").textContent="Os dados ficam no banco único da agência, o mesmo da versão do Claude, e atualizam sozinhos em todos os aparelhos. A cópia é uma garantia extra.";$("#lk").hidden=false}$("#lc").hidden=false}
  if(!db){COL.forEach(c=>pronto.add(c));aviso("Os dados não estão disponíveis nesta visualização. Abra o painel logado na sua conta Claude.");return render()}
  const tm=setTimeout(()=>aviso("Os dados estão demorando para carregar. O painel continua tentando."),10000);
  COL.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));pronto.add(c);if(pronto.size===COL.length){clearTimeout(tm);if(/demorando/.test($("#ban").textContent))aviso("")}render()},()=>{clearTimeout(tm);aviso("Não foi possível carregar parte dos dados. Recarregue a página.")}))}
